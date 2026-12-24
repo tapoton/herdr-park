@@ -1,0 +1,28 @@
+id = "park"
+name = "Park"
+version = "0.1.0"
+description = "Park idle Claude/Codex sessions in place (stop the agent, keep the tab) and resume them later."
+min_herdr_version = "0.9.5"
+platforms = ["macos", "linux"]
+
+[[actions]]
+id = "toggle"
+title = "Park / unpark focused pane"
+description = "Park the agent in the focused pane, or resume the session parked there."
+contexts = ["pane"]
+command = ["zsh", "park.zsh", "toggle"]
+
+[[actions]]
+id = "list"
+title = "List parked sessions"
+description = "Open a popup with all parked sessions; unpark from the list."
+contexts = ["global"]
+command = ["zsh", "list.zsh"]
+
+[[panes]]
+id = "picker"
+title = "Parked sessions"
+placement = "popup"
+width = "80%"
+height = "60%"
+command = ["zsh", "park.zsh", "picker"]

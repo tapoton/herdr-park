@@ -1,0 +1,12 @@
+#!/bin/zsh
+# CLI front end for herdr-park. Symlink it as park, parked and unpark:
+#   park [-f|--when-idle|--self] [<agent-name|pane-id>] [note...]
+#   parked
+#   unpark [<agent-name|pane-id>]
+impl=${0:A:h:h}/park.zsh
+case ${0:t} in
+  parked) exec zsh $impl list ;;
+  unpark) exec zsh $impl unpark "$@" ;;
+  *)      [[ $# -ge 1 ]] || { print -u2 "usage: park [-f|--when-idle|--self] [<agent-name|pane-id>] [note...]"; exit 1 }
+          exec zsh $impl park "$@" ;;
+esac
