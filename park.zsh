@@ -434,13 +434,31 @@ do_screen() {
   done
 }
 
+# read one command line; Esc (alone) or Ctrl-C/Ctrl-D cancels (returns 1)
+picker_read() {
+  local c rest buf=
+  printf '> '
+  while true; do
+    read -rsk1 c || return 1
+    case $c in
+      $'\e')
+        rest=; while read -rsk1 -t 0.03 c; do rest+=$c; done
+        [[ -z $rest ]] && { print; return 1; } ;;   # bare Esc: close; arrows etc. ignored
+      $'\n'|$'\r') print; : ${(P)1::=$buf}; return 0 ;;
+      $'\x7f'|$'\b') [[ -n $buf ]] && { buf=${buf[1,-2]}; printf '\b \b'; } ;;
+      $'\x03'|$'\x04') print; return 1 ;;
+      [[:print:]]) buf+=$c; printf '%s' $c ;;
+    esac
+  done
+}
+
 do_picker() {
   local -a rows; local i key row pane
   while true; do
     rows=("${(@f)$(<$STORE)}"); rows=(${rows:#})
     clear
     printf '\e[1m⏸  Parked sessions\e[0m  (%d)\n\n' ${#rows}
-    if (( ${#rows} == 0 )); then print "  nothing parked"; read -sk1 '?'; return 0; fi
+    if (( ${#rows} == 0 )); then print "  nothing parked  (any key closes)"; read -sk1 '?'; return 0; fi
     for i in {1..${#rows}}; do
       local -a f=("${(@ps:\t:)rows[i]}")
       local gone=; pane_exists ${f[9]:-x} || gone=$'  \e[90m(pane gone: new tab)\e[0m'
@@ -448,8 +466,8 @@ do_picker() {
       [[ -n ${f[8]-} ]] && printf '        \e[1m%s\e[0m\n' "${f[8]}"
       [[ -n ${f[12]-} ]] && print -r -- "${f[12]}" | fold -s -w $(( ${COLUMNS:-100} - 10 )) | sed $'s/^/        \e[90m/; s/$/\e[0m/'
     done
-    printf '\n  \e[90mnumber + Enter: unpark · n<number>: note · d<number>: forget · q: close\e[0m\n'
-    read -r 'key?> ' || return 0
+    printf '\n  \e[90mnumber + Enter: unpark · n<number>: note · d<number>: forget · Esc/q: close\e[0m\n'
+    picker_read key || return 0
     case $key in
       q|Q|'') return 0 ;;
       d<->)   i=${key#d}; (( i>=1 && i<=${#rows} )) && drop_row 1 "${rows[i]%%$'\t'*}" ;;
