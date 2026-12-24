@@ -79,7 +79,7 @@ herdr's context menus cannot be extended by plugins yet, so keys (or the CLI) ar
 | `prefix+u` on an agent pane | park it (refused while it is working or blocked) |
 | `prefix+u` on a parked pane | resume the session there |
 | PARKED screen | `Enter` resume · `n` edit note · `q` drop to the shell |
-| `prefix+U` | popup: `<number>` resume · `n<number>` note · `d<number>` forget · `q` close |
+| `prefix+U` | popup: `<number>` resume · `n<number>` note · `d<number>` forget · Esc or `q` close |
 
 CLI:
 
