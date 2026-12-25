@@ -101,7 +101,11 @@ stop_screen() {
 }
 
 # agent name: valid herdr name, unique among live agents
+# herdr agent names: lowercase letter first, then [a-z0-9_-], 1-32 chars
+valid_name() { [[ $1 =~ '^[a-z][a-z0-9_-]{0,31}$' ]] }
+
 make_name() {
+  setopt local_options extended_glob
   local base=${1:l} n i=2
   base=${base//[^a-z0-9_-]/-}; base=${base##[^a-z]#}; base=${base%%-#}
   [[ -z $base ]] && base=parked
@@ -279,7 +283,7 @@ do_park() {
   local orig=${tl#$MARK}
   # another pane of this tab already parked: keep its saved original label
   local sib=$(row_by 10 $tab); [[ -n $sib ]] && orig=$(print -r -- $sib | cut -f11)
-  [[ -n $name ]] || name=$(make_name ${orig:-$kind})
+  [[ -n $name ]] && valid_name $name || name=$(make_name "${cwd:t}-${name:-${orig:-$kind}}")
   drop_row 9 $pane   # stale row for this pane, if any
 
   local pg=$(agent_pgid $pane)
@@ -326,6 +330,9 @@ resume_row() {
 
   # name taken by a live agent meanwhile? pick a free one
   wait_agent_gone $pane || h agent rename $pane --clear >/dev/null
+  local rowname=$name
+  # old rows may carry a name herdr rejects (e.g. a bare tab number)
+  valid_name $name || name=$(make_name "${cwd:t}-$name")
   h agent get $name >/dev/null && name=$(make_name $name)
   local -a native; [[ $kind == claude ]] && native=(--resume $sid) || native=(resume $sid)
   local out
@@ -334,7 +341,7 @@ resume_row() {
     fail "resume of $name failed: $(print -r -- $out | jq -r '.error.message // empty' 2>/dev/null)"
   fi
 
-  if [[ -n $rpane ]]; then drop_row 9 $rpane; else drop_row 1 $name; fi
+  if [[ -n $rpane ]]; then drop_row 9 $rpane; else drop_row 1 $rowname; fi
   # restore the tab label unless another pane of the tab is still parked
   if [[ -n $tab ]] && [[ -z $(row_by 10 $tab) ]] && pane_exists $pane; then
     [[ $(tab_label $tab) == $MARK* ]] && h tab rename $tab "${orig}" >/dev/null
